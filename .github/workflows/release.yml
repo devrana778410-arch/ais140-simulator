@@ -1,0 +1,77 @@
+name: Publish Release Assets
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths:
+      - 'dist/AIS140-Simulator-Portable.exe'
+      - 'dist/AIS140-Simulator-Setup.exe'
+      - 'dist/AIS140-Simulator.apk'
+      - 'sample_vehicles.csv'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update (leave empty to update latest release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-release-assets
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Sync Distributable Assets to GitHub Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        INPUT_TAG: ${{ inputs.tag }}
+      run: |
+        set -euo pipefail
+
+        ASSETS=()
+        for f in \
+          dist/AIS140-Simulator.apk \
+          dist/AIS140-Simulator-Setup.exe \
+          dist/AIS140-Simulator-Portable.exe \
+          sample_vehicles.csv; do
+          if [ -f "$f" ]; then
+            ASSETS+=("$f")
+          fi
+        done
+
+        if [ ${#ASSETS[@]} -eq 0 ]; then
+          echo "No release assets found to upload."
+          exit 1
+        fi
+
+        if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+          TAG="${GITHUB_REF_NAME}"
+        elif [ -n "$INPUT_TAG" ]; then
+          TAG="$INPUT_TAG"
+        else
+          TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -z "$TAG" ]; then
+            TAG="v2.0.0"
+          fi
+        fi
+
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          gh release upload "$TAG" "${ASSETS[@]}" --clobber
+        else
+          gh release create "$TAG" "${ASSETS[@]}" \
+            --title "AIS-140 Simulator $TAG" \
+            --notes "Direct downloadable builds for Android (.apk), Windows Desktop (.exe), and sample batch CSV."
+        fi

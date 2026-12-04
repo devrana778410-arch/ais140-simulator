@@ -2,7 +2,23 @@
 
 A complete suite for simulating **AIS-140 Vehicle Location Tracking Devices (VLTD)** across Desktop (Windows `.exe`), Web Application (browser & cloud), and Android Native Application (`.apk`).
 
-Supports direct **WhatsApp & Google Maps location link extraction** (`https://maps.google.com/maps?q=21.86664%2C73.1830466...`), auto-matching coordinates to 42 Gujarat/UT RTOs, and transmitting telematics packets to government gateways.
+Supports direct **WhatsApp & Google Maps location link extraction** (`https://maps.google.com/maps?q=21.86664%2C73.1830466...`), auto-matching coordinates to Gujarat/UT RTOs, editable manual coordinates, CSV batch vehicle import, and transmitting telematics packets to government gateways.
+
+---
+
+## 📥 Quick Downloads (Latest Release Assets)
+
+Download ready-to-use binaries directly from [**GitHub Releases**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest) or use the direct links below:
+
+| Platform / File | Direct Download | Size | Description |
+| :--- | :--- | :--- | :--- |
+| **Android (`.apk`)** | [**AIS140-Simulator.apk**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest/download/AIS140-Simulator.apk) | ~5.8 MB | Native Android APK (also tracked in [`dist/AIS140-Simulator.apk`](dist/AIS140-Simulator.apk)) |
+| **Windows Installer (`Setup.exe`)** | [**AIS140-Simulator-Setup.exe**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest/download/AIS140-Simulator-Setup.exe) | ~15.7 MB | Standard Windows installer with Start Menu & `geo:` links (also in [`dist/AIS140-Simulator-Setup.exe`](dist/AIS140-Simulator-Setup.exe)) |
+| **Windows Portable (`.exe`)** | [**AIS140-Simulator-Portable.exe**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest/download/AIS140-Simulator-Portable.exe) | ~13.9 MB | Single portable executable, no install required (also in [`dist/AIS140-Simulator-Portable.exe`](dist/AIS140-Simulator-Portable.exe)) |
+| **Sample CSV** | [**sample_vehicles.csv**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest/download/sample_vehicles.csv) | 348 B | Batch vehicle import template ([`sample_vehicles.csv`](sample_vehicles.csv)) |
+
+> [!TIP]
+> GitHub Actions automatically rebuilds the Android APK whenever [`android/`](android/) changes and updates the latest Release assets automatically.
 
 ---
 
@@ -12,42 +28,46 @@ Supports direct **WhatsApp & Google Maps location link extraction** (`https://ma
    - **Host**: `commonlayer.parivahan.gov.in`
    - **Primary Port (`9031`)**: Streams `$LGN` (Login), `$HEL` (Health), and `$PVT` (Position tracking).
    - **Emergency Port (`9032`)**: Dispatches `$EPB,EMR` (Emergency ON) and `$EPB,SEM` (Emergency OFF).
-   - **Auto-Sequence**: Clicking **START SIMULATOR** automatically fires all 5 packets in sequence: `1/5 LGN` → `2/5 HEL` → `3/5 PVT` → `4/5 EMR` → `5/5 SEM`.
-2. **GPCB (Gujarat Pollution Control Board - Hazardous Waste)**:
+   - **Auto-Sequence**: Clicking **START SIMULATOR** automatically pushes all 5 packets in sequence: `1/5 LGN` → `2/5 HEL` → `3/5 PVT` → `4/5 EMR` → `5/5 SEM`.
+   - **Coordinates**: Selecting an RTO populates Latitude/Longitude automatically, and coordinates remain editable for manual overrides.
+2. **CGM (Mining / Gagan ROADRPA Format)**:
+   - **Host**: `103.234.162.150:5001`
+   - **Format**: Gagan `$NRM,ROADRPA,1.3.1` packet format with 1-byte XOR checksum injection, HMAC-SHA256 authentication, and `\n` linefeed framing.
+3. **GPCB (Gujarat Pollution Control Board - Hazardous Waste)**:
    - **Host**: `103.234.162.31:9999`
    - Formatted `$NMP` stream with custom vehicle registration.
-3. **CGM (Chemical & Hazardous Goods Movers - Gujarat)**:
-   - **Host**: `103.234.162.150:5013`
-   - HMAC-SHA256 authenticated telemetry.
+4. **GPCB (PSDN / ONTC)**:
+   - **Host**: `43.205.159.137:17003`
+   - ONTC packet format (`src/psdn_packet.py`) with CSV batch vehicle import support (`sample_vehicles.csv`).
 
 ---
 
 ## 🚀 1. Windows Desktop Application (`.exe`)
 
-The Windows application is bundled into a standalone, portable executable configured specifically to prevent **Windows Defender** false positives:
-- **No UPX Compression** (`--noupx`): UPX packing is the #1 heuristic flag; our build runs uncompressed.
-- **Embedded Application Manifest**: Standard user execution level `asInvoker`.
-- **PE Version Metadata**: Full copyright, product version `2.0.0.0`, and file description.
+The Windows application is packaged without UPX compression (`--noupx`), includes `app.manifest` (`asInvoker`), and embeds PE version metadata (`version_info.txt`, `2.0.0.0`).
 
-### Ready-to-Run Executables:
-- **Single Portable Executable**: `dist\AIS140-Simulator-Portable.exe` (10.9 MB, run anywhere, no installation needed)
-- **Folder Distribution**: `dist\AIS140-Simulator\AIS140-Simulator.exe`
+### Desktop Features:
+- **Scrollable Main Viewport & Expanded Log Drawer**: Smooth mousewheel/trackpad scrolling across the form and enlarged technical packet log drawer (`Debug Mode` via toggle button, `F12`, or `Ctrl+D`).
+- **CSV Batch Import**: Load multiple simulated devices directly from CSV files (`sample_vehicles.csv`).
+- **Location Link Support ("Open with" / CLI / Paste Bar)**:
+  ```bash
+  "dist\AIS140-Simulator-Portable.exe" "https://maps.google.com/maps?q=21.86664%2C73.1830466&z=17&hl=en"
+  ```
+  Or paste a link into the top **📍 Location Link** bar and click **[＋ Add Device]** or **[⚡ Apply to Active]**.
 
-### Location Link Support ("Open with" / Drag & Drop / CLI):
-You can pass WhatsApp location links directly to the executable:
-```bash
-"dist\AIS140-Simulator-Portable.exe" "https://maps.google.com/maps?q=21.86664%2C73.1830466&z=17&hl=en"
-```
-Or paste the link directly into the top **📍 Location Link** bar and click **[＋ Add Device]** or **[⚡ Apply to Active]**.
+### Build Locally from Source:
+- Run directly from Python: double-click [`run_simulator.bat`](run_simulator.bat) or run `python main.py`
+- Build Portable `.exe`: `python build_single_exe.py`
+- Build Windows Installer (`Setup.exe`): run [`build_installer.bat`](build_installer.bat) (uses Inno Setup 6 and [`installer.iss`](installer.iss))
 
 ---
 
 ## 🌐 2. Web Application & Cloud Telematics Bridge
 
-The Web App allows any desktop or mobile browser (including Android phones) to simulate telematics devices and send raw TCP packets through the backend gateway.
+The Web App allows any desktop or mobile browser to simulate telematics devices and send raw TCP packets through the Python backend gateway.
 
 ### Run Locally:
-Double-click `run_web.bat` or run:
+Double-click [`run_web.bat`](run_web.bat) or run:
 ```bash
 python web/server.py 8080
 ```
@@ -58,8 +78,8 @@ Open links directly in browser to pre-populate coordinates and nearest RTO:
 - `http://localhost:8080/?q=21.86664,73.1830466`
 - `http://localhost:8080/?url=https://maps.google.com/maps?q=21.86664%2C73.1830466...`
 
-### Cloud Deployment (Render / Railway / Docker):
-Deploy with 1 click to [Render.com](https://render.com) using the included `web/render.yaml` or build the Docker image:
+### Cloud Deployment (Render / Vercel / Docker):
+- Deploy with [`render.yaml`](render.yaml) (or [`web/render.yaml`](web/render.yaml)) or [`vercel.json`](vercel.json), or build with Docker:
 ```bash
 docker build -t ais140-web -f web/Dockerfile .
 docker run -p 8080:8080 ais140-web
@@ -69,26 +89,24 @@ docker run -p 8080:8080 ais140-web
 
 ## 📱 3. Android Native Application (`.apk`)
 
-Located in `C:\Users\PC\.gemini\antigravity\scratch\ais140-simulator\android\`.
+Source located in [`android/`](android/). Prebuilt APK is published on [**GitHub Releases**](https://github.com/devrana778410-arch/ais140-simulator/releases/latest/download/AIS140-Simulator.apk) and mirrored at [`dist/AIS140-Simulator.apk`](dist/AIS140-Simulator.apk).
 
 ### WhatsApp & Google Maps "Open with" Integration:
-`AndroidManifest.xml` is registered with intent filters:
-- `ACTION_VIEW` for `geo:` and `https://maps.google.com/...`
-- `ACTION_SEND` with `mimeType="text/plain"` (allows selecting "AIS-140 Simulator" when sharing messages or locations from WhatsApp)
+`AndroidManifest.xml` registers intent filters for:
+- `ACTION_VIEW` for `geo:` and Google Maps URLs
+- `ACTION_SEND` with `mimeType="text/plain"` (share locations directly from WhatsApp)
 - `GeoLinkParser.kt` extracts coordinates automatically upon launch.
 
-### Play Protect & Android Safety:
-- Targets modern SDK (SDK 34).
-- Clean permission footprint (`INTERNET`, `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS`).
-- Foreground service with notification keeps the TCP transmission alive in background without being killed by Android battery optimization.
+### Android Background Service:
+- Targets SDK 34 (`minSdk 26`).
+- Uses a foreground service (`SimulatorService.kt`) with notification to keep TCP telemetry alive cleanly.
 
 ---
 
-## 🗺️ Google-Style RTO Autocomplete
+## 🛠️ Additional Utilities
 
-Typing in the RTO field provides instant live recommendations:
-- Typing `bh` instantly suggests **GJ-16 – Bharuch**, **GJ-04 – Bhavnagar**, and **GJ-12 – Bhuj**.
-- Selecting an RTO automatically updates the GPS target coordinates and distance.
+- **Interactive Device Command Console**: [`device_console.py`](device_console.py) / [`run_console.bat`](run_console.bat) — connect directly to GPS devices for `GETSTATS`, `GETCONFIG`, `GETLIVE`, `SETIP1`–`SETIP3`, and `SETVRN`.
+- **HMAC Sniffer**: [`hmac_sniffer.py`](hmac_sniffer.py) / [`run_sniffer.bat`](run_sniffer.bat) — packet inspection and key testing utility.
 
 ---
 
@@ -96,34 +114,34 @@ Typing in the RTO field provides instant live recommendations:
 
 ```text
 ais140-simulator/
+├── .github/workflows/
+│   ├── android.yml                      # Builds Android APK & updates latest Release
+│   └── release.yml                      # Syncs dist binaries & tags to GitHub Releases
 ├── dist/
+│   ├── AIS140-Simulator.apk             # Prebuilt Android APK
 │   ├── AIS140-Simulator-Portable.exe    # Standalone Windows Desktop App
-│   └── AIS140-Simulator/                # Folder distribution
+│   └── AIS140-Simulator-Setup.exe       # Windows Setup Installer
 ├── web/
 │   ├── index.html                       # Responsive Web Dashboard
-│   ├── style.css                        # Modern Dark Aesthetic
+│   ├── style.css                        # Slate Dark UI styles
 │   ├── app.js                           # Web Client & RTO Autocomplete
 │   ├── server.py                        # HTTP + SSE + TCP Telematics Bridge
 │   ├── Dockerfile                       # Cloud container definition
-│   └── render.yaml                      # 1-Click Render.com deployment
+│   └── render.yaml                      # Render.com web deployment config
 ├── android/                             # Native Android Kotlin App
-│   ├── app/src/main/AndroidManifest.xml # "Open with" & WhatsApp Intent Filters
-│   ├── app/src/main/java/.../GeoLinkParser.kt # WhatsApp link coordinate parser
-│   ├── app/src/main/java/.../MainActivity.kt  # Android UI & link handler
-│   └── app/src/main/java/.../SimulatorService.kt # Foreground TCP service
 ├── src/
 │   ├── geo_link.py                      # WhatsApp / Google Maps link parser
-│   ├── rto_data.py                      # 42 Gujarat RTOs & Haversine calculator
-│   ├── client.py                        # TCP client & 5-packet auto-sequence
+│   ├── rto_data.py                      # RTO lookup & Haversine calculator
+│   ├── client.py                        # TCP client & 5-packet VLTD sequence
 │   ├── vltd_packet.py                   # Parivahan VLTD packet builders
 │   ├── gpcb_packet.py                   # GPCB Hazardous packet builders
-│   ├── packet.py                        # CGM packet builders & HMAC signer
+│   ├── psdn_packet.py                   # GPCB (PSDN) ONTC packet builders
+│   ├── packet.py                        # CGM Gagan packet builder & HMAC/XOR signer
 │   └── gui/
-│       ├── app.py                       # Modern Sidebar + Viewport GUI
-│       ├── device_tab.py                # Per-device controls & logs
+│       ├── app.py                       # Scrollable Sidebar + Viewport GUI
+│       ├── device_tab.py                # Per-device controls & debug drawer
 │       └── autocomplete.py              # Google-style RTO search widget
+├── sample_vehicles.csv                  # Batch CSV import template
 ├── main.py                              # Desktop entry point
-├── run_simulator.bat                    # One-click desktop launcher
-├── run_web.bat                          # One-click web app launcher
 └── README.md
 ```
